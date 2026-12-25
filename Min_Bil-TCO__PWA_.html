@@ -1,0 +1,1218 @@
+<!DOCTYPE html>
+<html lang="sv" class="h-full">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  
+  <!-- PWA & iOS Safari Web App Meta Tags -->
+  <title>Bil-TCO</title>
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Bil-TCO" />
+  <meta name="theme-color" content="#0f172a" media="(prefers-color-scheme: dark)" />
+  <meta name="theme-color" content="#f8fafc" media="(prefers-color-scheme: light)" />
+
+  <!-- Inter Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'] },
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body {
+      padding-top: env(safe-area-inset-top);
+      padding-bottom: calc(env(safe-area-inset-bottom) + 4.75rem);
+      -webkit-tap-highlight-color: transparent;
+    }
+    .bottom-nav { padding-bottom: env(safe-area-inset-bottom); }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .fade-in { animation: fadeIn 0.18s ease-out; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 font-sans antialiased min-h-full transition-colors duration-200">
+
+  <!-- TOP HEADER & GARAGE SWITCHER -->
+  <header class="sticky top-0 z-30 bg-white/85 dark:bg-slate-900/85 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800/80">
+    <div class="max-w-5xl mx-auto px-4 pt-3 pb-2">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-slate-900 dark:bg-indigo-500 text-white flex items-center justify-center shadow-sm">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 17a2 2 0 11-4 0 2 2 0 014 0zM19 17a2 2 0 11-4 0 2 2 0 014 0z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13 16V6a1 1 0 00-1-1H4a1 1 0 00-1 1v10a1 1 0 001 1h1m8-1a1 1 0 01-1 1H9m4-1V8a1 1 0 011-1h2.586a1 1 0 01.707.293l3.414 3.414a1 1 0 01.293.707V16a1 1 0 01-1 1h-1m-6-1a1 1 0 001 1h1M5 17a2 2 0 104 0m-4 0a2 2 0 114 0m6 0a2 2 0 104 0m-4 0a2 2 0 114 0" />
+            </svg>
+          </div>
+          <div>
+            <h1 class="text-base font-bold leading-tight tracking-tight">Bil-TCO</h1>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400">Verklig ägandekostnad & mil</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button id="btnAddCar" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white shadow-sm transition">
+            <span>+ Lägg till bil</span>
+          </button>
+          <button id="btnThemeToggle" type="button" aria-label="Växla tema" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition">
+            <svg class="w-4 h-4 hidden dark:block" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+            <svg class="w-4 h-4 block dark:hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Garage Car Pills -->
+      <div id="garagePills" class="flex items-center gap-2 overflow-x-auto no-scrollbar pt-3 pb-1"></div>
+    </div>
+  </header>
+
+  <!-- MAIN CONTENT -->
+  <main class="max-w-5xl mx-auto px-4 pt-4 space-y-6">
+
+    <!-- TOAST -->
+    <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2.5 rounded-2xl bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 text-xs font-semibold shadow-lg"></div>
+
+    <!-- TAB 1: ÖVERSIKT -->
+    <section id="tab-dashboard" class="space-y-5 fade-in">
+      <!-- Car Summary Banner + One-off Toggle -->
+      <div id="carBanner" class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200/80 dark:border-slate-800 shadow-sm flex flex-wrap items-center justify-between gap-3"></div>
+
+      <!-- Optional Toggle for One-off costs (e.g. Självrisk) -->
+      <div class="flex items-center justify-between bg-white dark:bg-slate-900 rounded-2xl px-4 py-3 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+        <div>
+          <p class="text-xs font-semibold">Inkludera engångsposter (t.ex. självrisk)</p>
+          <p id="oneOffSummaryText" class="text-[11px] text-slate-500 dark:text-slate-400">Ingen engångspost registrerad</p>
+        </div>
+        <label class="relative inline-flex items-center cursor-pointer">
+          <input id="toggleOneOffs" type="checkbox" class="sr-only peer" />
+          <div class="w-11 h-6 bg-slate-200 dark:bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-indigo-600"></div>
+        </label>
+      </div>
+
+      <!-- KPI Cards Grid -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+          <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Verklig TCO / månad</p>
+          <p id="kpiMonthlyTco" class="text-2xl font-bold mt-1 tracking-tight">0 kr</p>
+          <p id="kpiMonthlySub" class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">Snitt</p>
+        </div>
+
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+          <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Verklig milkostnad</p>
+          <p id="kpiPerMil" class="text-2xl font-bold mt-1 tracking-tight text-indigo-600 dark:text-indigo-400">0,00 kr</p>
+          <p id="kpiPerMilSub" class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">per körd mil</p>
+        </div>
+
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+          <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Total kostnad</p>
+          <p id="kpiTotal" class="text-2xl font-bold mt-1 tracking-tight">0 kr</p>
+          <p id="kpiTotalSub" class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">0 månader</p>
+        </div>
+
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+          <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Laddförlust</p>
+          <p id="kpiLoss" class="text-2xl font-bold mt-1 tracking-tight text-amber-600 dark:text-amber-400">–</p>
+          <p id="kpiLossSub" class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">laddare vs bil</p>
+        </div>
+      </div>
+
+      <!-- Optional 36-Month Forecast Card (Shown for EX40 or cars with forecast) -->
+      <div id="forecastCard" class="hidden bg-indigo-50/70 dark:bg-indigo-950/30 rounded-2xl p-4 border border-indigo-200/80 dark:border-indigo-900/60 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <p class="text-xs font-bold text-indigo-900 dark:text-indigo-200">Prognos hela avtalsperioden (36 mån)</p>
+          <p id="forecastNote" class="text-[11px] text-indigo-700/80 dark:text-indigo-300/80 mt-0.5"></p>
+        </div>
+        <div class="text-right">
+          <p id="forecastTotal" class="text-base font-bold text-indigo-900 dark:text-indigo-100">–</p>
+          <p id="forecastMonthly" class="text-xs font-semibold text-indigo-600 dark:text-indigo-400">–</p>
+        </div>
+      </div>
+
+      <!-- Mileage Pace & Cost Breakdown Row -->
+      <div class="grid grid-cols-1 lg:grid-cols-5 gap-4">
+        <div class="lg:col-span-2 bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between">
+              <h2 class="text-sm font-semibold">Milstakt & Avtal</h2>
+              <span id="paceBadge" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">I takt</span>
+            </div>
+            <p id="paceDescription" class="text-xs text-slate-500 dark:text-slate-400 mt-2 leading-relaxed"></p>
+          </div>
+          <div class="mt-5 space-y-3">
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <span class="text-slate-500 dark:text-slate-400">Kört vs Avtalad takt</span>
+                <span id="paceNumbers" class="font-semibold">0 / 0 mil</span>
+              </div>
+              <div class="w-full h-3 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                <div id="paceBar" class="h-full bg-emerald-500 rounded-full transition-all duration-500" style="width: 0%"></div>
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+              <div>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400">Avtal totalt</p>
+                <p id="paceContractTotal" class="text-sm font-bold">0 mil</p>
+              </div>
+              <div>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400">Prognos slut</p>
+                <p id="paceForecast" class="text-sm font-bold">0 mil</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- SVG Donut Breakdown -->
+        <div class="lg:col-span-3 bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+          <h2 class="text-sm font-semibold mb-3">Kostnadsfördelning</h2>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
+            <div id="donutContainer" class="flex items-center justify-center"></div>
+            <div id="costLegend" class="space-y-2 text-xs"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Monthly Stacked Bar Chart (Pure SVG) -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <h2 class="text-sm font-semibold">Månadskostnader över tid (kr)</h2>
+          <div class="flex items-center gap-3 text-[10px] text-slate-500 dark:text-slate-400">
+            <span class="inline-flex items-center gap-1"><i class="w-2 h-2 rounded-sm bg-indigo-600 inline-block"></i>Leasing</span>
+            <span class="inline-flex items-center gap-1"><i class="w-2 h-2 rounded-sm bg-emerald-500 inline-block"></i>El</span>
+            <span class="inline-flex items-center gap-1"><i class="w-2 h-2 rounded-sm bg-sky-500 inline-block"></i>Förs./Skatt</span>
+            <span class="inline-flex items-center gap-1"><i class="w-2 h-2 rounded-sm bg-amber-500 inline-block"></i>Service/Däck</span>
+          </div>
+        </div>
+        <div id="monthlyChartContainer" class="w-full overflow-x-auto no-scrollbar"></div>
+      </div>
+    </section>
+
+    <!-- TAB 2: MÅNADSLOGG -->
+    <section id="tab-log" class="hidden space-y-4 fade-in">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-lg font-bold tracking-tight">Månadslogg</h2>
+          <p id="logSubtitle" class="text-xs text-slate-500 dark:text-slate-400"></p>
+        </div>
+        <button id="btnAddEntry" type="button" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white shadow-sm transition">
+          <span>+ Lägg till månad</span>
+        </button>
+      </div>
+
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="bg-slate-50 dark:bg-slate-800/60 text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800">
+                <th class="py-3 px-3 font-semibold whitespace-nowrap">Månad</th>
+                <th class="py-3 px-3 font-semibold whitespace-nowrap text-right">Körda mil</th>
+                <th class="py-3 px-3 font-semibold whitespace-nowrap text-right">kWh</th>
+                <th class="py-3 px-3 font-semibold whitespace-nowrap text-right">Elpris</th>
+                <th class="py-3 px-3 font-semibold whitespace-nowrap text-right">El tot.</th>
+                <th class="py-3 px-3 font-semibold whitespace-nowrap text-right">Leasing</th>
+                <th class="py-3 px-3 font-semibold whitespace-nowrap text-right">Service</th>
+                <th class="py-3 px-3 font-semibold whitespace-nowrap text-right">Förs./Skatt</th>
+                <th class="py-3 px-3 font-semibold whitespace-nowrap text-right">Däck/Övr</th>
+                <th class="py-3 px-3 font-semibold whitespace-nowrap text-right">Totalt</th>
+                <th class="py-3 px-3 font-semibold whitespace-nowrap text-right">kr/mil</th>
+                <th class="py-3 px-3 font-semibold whitespace-nowrap text-center">Åtgärd</th>
+              </tr>
+            </thead>
+            <tbody id="logTableBody" class="divide-y divide-slate-100 dark:divide-slate-800/80"></tbody>
+          </table>
+        </div>
+        <div id="logEmptyState" class="hidden py-10 px-4 text-center text-xs text-slate-400">
+          Inga månader loggade för denna bil ännu.
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: JÄMFÖRELSE -->
+    <section id="tab-compare" class="hidden space-y-5 fade-in">
+      <div>
+        <h2 class="text-lg font-bold tracking-tight">Jämförelse: Alla bilar</h2>
+        <p class="text-xs text-slate-500 dark:text-slate-400">Aktiva och historiska bilar sida vid sida</p>
+      </div>
+
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="bg-slate-50 dark:bg-slate-800/60 text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800">
+                <th class="py-3 px-3 font-semibold whitespace-nowrap">Bil</th>
+                <th class="py-3 px-3 font-semibold whitespace-nowrap">Status</th>
+                <th class="py-3 px-3 font-semibold whitespace-nowrap text-right">Månader</th>
+                <th class="py-3 px-3 font-semibold whitespace-nowrap text-right">Körda mil</th>
+                <th class="py-3 px-3 font-semibold whitespace-nowrap text-right">kWh/mil</th>
+                <th class="py-3 px-3 font-semibold whitespace-nowrap text-right">Total TCO</th>
+                <th class="py-3 px-3 font-semibold whitespace-nowrap text-right">TCO / mån</th>
+                <th class="py-3 px-3 font-semibold whitespace-nowrap text-right">kr / mil</th>
+              </tr>
+            </thead>
+            <tbody id="compareTableBody" class="divide-y divide-slate-100 dark:divide-slate-800/80"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+        <h3 class="text-sm font-semibold mb-4">Jämförelse: TCO / månad & Milkostnad</h3>
+        <div id="compareChartContainer" class="space-y-4"></div>
+      </div>
+    </section>
+
+    <!-- TAB 4: INSTÄLLNINGAR & BACKUP -->
+    <section id="tab-settings" class="hidden space-y-5 fade-in">
+      <div>
+        <h2 class="text-lg font-bold tracking-tight">Inställningar & Backup</h2>
+        <p class="text-xs text-slate-500 dark:text-slate-400">Redigera avtal för vald bil, exportera eller återställ Excel-grunddata</p>
+      </div>
+
+      <form id="settingsForm" class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-4">
+        <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+          <h3 class="text-sm font-semibold">Redigera vald bil</h3>
+          <button id="btnDeleteCar" type="button" class="text-xs font-semibold text-rose-600 dark:text-rose-400 px-2.5 py-1 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/40 transition">
+            Ta bort bil
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 text-xs">
+          <div>
+            <label class="block font-medium text-slate-600 dark:text-slate-400 mb-1">Bilnamn</label>
+            <input name="name" type="text" required class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700" />
+          </div>
+          <div>
+            <label class="block font-medium text-slate-600 dark:text-slate-400 mb-1">Reg.nr</label>
+            <input name="regNo" type="text" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 uppercase" />
+          </div>
+          <div>
+            <label class="block font-medium text-slate-600 dark:text-slate-400 mb-1">Status</label>
+            <select name="status" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+              <option value="Aktiv">Aktiv</option>
+              <option value="Historisk">Historisk</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-medium text-slate-600 dark:text-slate-400 mb-1">Avtalstid (månader)</label>
+            <input name="contractMonths" type="number" min="1" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700" />
+          </div>
+          <div>
+            <label class="block font-medium text-slate-600 dark:text-slate-400 mb-1">Avtalade mil / år</label>
+            <input name="annualMil" type="number" min="0" step="50" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700" />
+          </div>
+          <div>
+            <label class="block font-medium text-slate-600 dark:text-slate-400 mb-1">Startmätare / IB (mil)</label>
+            <input name="startOdometer" type="number" min="0" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700" />
+          </div>
+          <div>
+            <label class="block font-medium text-slate-600 dark:text-slate-400 mb-1">Engångspost / Självrisk (kr)</label>
+            <input name="oneOffCost" type="number" min="0" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700" />
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block font-medium text-slate-600 dark:text-slate-400 mb-1">Beskrivning engångspost</label>
+            <input name="oneOffLabel" type="text" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700" />
+          </div>
+        </div>
+
+        <div class="flex justify-end pt-2">
+          <button type="submit" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm transition">
+            Spara ändringar
+          </button>
+        </div>
+      </form>
+
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-4">
+        <h3 class="text-sm font-semibold">Lokal Backup, Export & Återställning</h3>
+        <div class="flex flex-wrap gap-2">
+          <button id="btnExportJson" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 hover:opacity-90 transition">
+            Exportera JSON
+          </button>
+          <label class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 cursor-pointer transition">
+            Importera JSON
+            <input id="inputImportJson" type="file" accept="application/json" class="hidden" />
+          </label>
+          <button id="btnExportCsv" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white transition">
+            Exportera CSV (Vald bil)
+          </button>
+          <button id="btnResetDefaults" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-900 hover:bg-rose-100 transition">
+            Återställ till Excel-grunddata
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- BOTTOM NAVIGATION -->
+  <nav class="bottom-nav fixed bottom-0 inset-x-0 z-30 bg-white/90 dark:bg-slate-900/90 backdrop-blur-lg border-t border-slate-200/80 dark:border-slate-800">
+    <div class="max-w-lg mx-auto grid grid-cols-4 h-16">
+      <button type="button" data-tab="dashboard" class="nav-btn flex flex-col items-center justify-center gap-1 text-indigo-600 dark:text-indigo-400">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/></svg>
+        <span class="text-[10px] font-semibold">Översikt</span>
+      </button>
+      <button type="button" data-tab="log" class="nav-btn flex flex-col items-center justify-center gap-1 text-slate-500 dark:text-slate-400">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"/></svg>
+        <span class="text-[10px] font-semibold">Månadslogg</span>
+      </button>
+      <button type="button" data-tab="compare" class="nav-btn flex flex-col items-center justify-center gap-1 text-slate-500 dark:text-slate-400">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+        <span class="text-[10px] font-semibold">Jämförelse</span>
+      </button>
+      <button type="button" data-tab="settings" class="nav-btn flex flex-col items-center justify-center gap-1 text-slate-500 dark:text-slate-400">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+        <span class="text-[10px] font-semibold">Inställningar</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- MODAL: ADD / EDIT ENTRY -->
+  <div id="entryModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white dark:bg-slate-900 w-full sm:max-w-lg rounded-t-3xl sm:rounded-2xl p-5 shadow-xl border border-slate-200 dark:border-slate-800 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-4">
+        <h3 id="entryModalTitle" class="text-base font-bold">Lägg till månad</h3>
+        <button type="button" data-close-modal="entryModal" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">✕</button>
+      </div>
+      <form id="entryForm" class="space-y-3 text-xs">
+        <input type="hidden" name="entryId" />
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-medium text-slate-600 dark:text-slate-400 mb-1">Månad / Etikett</label>
+            <input name="label" type="text" required placeholder="2026-12 (M12)" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700" />
+          </div>
+          <div>
+            <label class="block font-medium text-slate-600 dark:text-slate-400 mb-1">Körda mil</label>
+            <input name="driven" type="number" step="0.1" min="0" required class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700" />
+          </div>
+          <div>
+            <label class="block font-medium text-slate-600 dark:text-slate-400 mb-1">Laddare (kWh)</label>
+            <input name="kwh" type="number" step="0.01" min="0" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700" />
+          </div>
+          <div>
+            <label class="block font-medium text-slate-600 dark:text-slate-400 mb-1">Elpris (kr/kWh)</label>
+            <input name="kwhPrice" type="number" step="0.001" min="0" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700" />
+          </div>
+          <div>
+            <label class="block font-medium text-slate-600 dark:text-slate-400 mb-1">Extern laddning (kr)</label>
+            <input name="external" type="number" step="0.01" min="0" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700" />
+          </div>
+          <div>
+            <label class="block font-medium text-slate-600 dark:text-slate-400 mb-1">Leasing (kr)</label>
+            <input name="lease" type="number" step="0.01" min="0" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700" />
+          </div>
+          <div>
+            <label class="block font-medium text-slate-600 dark:text-slate-400 mb-1">Service (kr)</label>
+            <input name="service" type="number" step="0.01" min="0" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700" />
+          </div>
+          <div>
+            <label class="block font-medium text-slate-600 dark:text-slate-400 mb-1">Försäkring (kr)</label>
+            <input name="insurance" type="number" step="0.01" min="0" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700" />
+          </div>
+          <div>
+            <label class="block font-medium text-slate-600 dark:text-slate-400 mb-1">Skatt (kr)</label>
+            <input name="tax" type="number" step="0.01" min="0" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700" />
+          </div>
+          <div>
+            <label class="block font-medium text-slate-600 dark:text-slate-400 mb-1">Vinterdäck / Övr (kr)</label>
+            <input name="tires" type="number" step="0.01" min="0" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700" />
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-3">
+          <button type="button" data-close-modal="entryModal" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 font-semibold">Avbryt</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold shadow-sm">Spara</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: ADD CAR -->
+  <div id="addCarModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white dark:bg-slate-900 w-full sm:max-w-lg rounded-t-3xl sm:rounded-2xl p-5 shadow-xl border border-slate-200 dark:border-slate-800">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-base font-bold">Lägg till ny bil</h3>
+        <button type="button" data-close-modal="addCarModal" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">✕</button>
+      </div>
+      <form id="addCarForm" class="space-y-3 text-xs">
+        <div class="grid grid-cols-2 gap-3">
+          <div class="col-span-2">
+            <label class="block font-medium text-slate-600 dark:text-slate-400 mb-1">Bilnamn</label>
+            <input name="name" type="text" required placeholder="T.ex. Skoda Elroq 85" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700" />
+          </div>
+          <div>
+            <label class="block font-medium text-slate-600 dark:text-slate-400 mb-1">Reg.nr</label>
+            <input name="regNo" type="text" placeholder="ABC 123" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 uppercase" />
+          </div>
+          <div>
+            <label class="block font-medium text-slate-600 dark:text-slate-400 mb-1">Status</label>
+            <select name="status" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+              <option value="Aktiv">Aktiv</option>
+              <option value="Historisk">Historisk</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-medium text-slate-600 dark:text-slate-400 mb-1">Avtalstid (mån)</label>
+            <input name="contractMonths" type="number" value="36" min="1" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700" />
+          </div>
+          <div>
+            <label class="block font-medium text-slate-600 dark:text-slate-400 mb-1">Avtalade mil/år</label>
+            <input name="annualMil" type="number" value="2000" min="0" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700" />
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-3">
+          <button type="button" data-close-modal="addCarModal" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 font-semibold">Avbryt</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold shadow-sm">Skapa bil</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: CONFIRM -->
+  <div id="confirmModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 w-full max-w-sm rounded-2xl p-5 shadow-xl border border-slate-200 dark:border-slate-800 space-y-4">
+      <h3 id="confirmTitle" class="text-sm font-bold">Bekräfta</h3>
+      <p id="confirmMessage" class="text-xs text-slate-500 dark:text-slate-400"></p>
+      <div class="flex justify-end gap-2">
+        <button id="btnConfirmCancel" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800">Avbryt</button>
+        <button id="btnConfirmOk" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold bg-rose-600 hover:bg-rose-700 text-white">Fortsätt</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. EXACT EXCEL GROUND DATA (Volvo EX40 & BYD Atto 3)
+    // =========================================================================
+    const STORAGE_KEY = 'bil_tco_excel_exact_v2';
+    const THEME_KEY = 'bil_tco_theme';
+
+    const DEFAULT_STATE = {
+      selectedCarId: 'volvo-ex40',
+      includeOneOffs: false,
+      cars: [
+        {
+          id: 'volvo-ex40',
+          name: 'Volvo EX40',
+          regNo: 'NFK 60W',
+          status: 'Aktiv',
+          ownershipType: 'Leasing',
+          contractMonths: 36,
+          monthsDivisor: 11,
+          periodLabel: '2026-02-01 t.o.m. 2029-01-31',
+          annualMil: 2000,
+          startOdometer: 0,
+          lossPercent: 12.57,
+          lossDetail: '2,13 kWh/mil laddare vs 1,89 kWh/mil bil (3 036 kWh / 1 427 mil)',
+          note: 'Gratis laddning Vattenfall år ett · Vinterdäck Original: inköp 27 000 kr, restvärde 12 500 kr (netto 14 500 kr ≈ 402,78 kr/mån)',
+          oneOffCost: 0,
+          oneOffLabel: 'Inga extra engångsposter (vinterdäck loggas med 400 kr/mån)',
+          forecastTotal: 248554.40,
+          forecastMonthly: 6904.29,
+          forecastNote: 'Bygger på schablon 415 kWh à 2,00 kr/kWh för återstående månader.',
+          entries: [
+            { id: 'ex-1', label: '2026-02 (M1)', driven: 223, kwh: 583, kwhPrice: 0.80, external: 100, elCost: 566.40, lease: 5721, service: 0, insurance: 184, tax: 30, tires: 400 },
+            { id: 'ex-2', label: '2026-02 (M2)', driven: 112, kwh: 288, kwhPrice: 0.80, external: 0, elCost: 230.40, lease: 5363, service: 0, insurance: 184, tax: 30, tires: 400 },
+            { id: 'ex-3', label: '2026-03 (M3)', driven: 129, kwh: 295, kwhPrice: 0.80, external: 0, elCost: 236.00, lease: 5387, service: 0, insurance: 184, tax: 30, tires: 400 },
+            { id: 'ex-4', label: '2026-04 (M4)', driven: 193, kwh: 387, kwhPrice: 0.80, external: 0, elCost: 309.60, lease: 5420, service: 199, insurance: 184, tax: 30, tires: 400 },
+            { id: 'ex-5', label: '2026-05 (M5)', driven: 143, kwh: 293, kwhPrice: 0.80, external: 0, elCost: 234.40, lease: 5391, service: 199, insurance: 184, tax: 30, tires: 400 },
+            { id: 'ex-6', label: '2026-06 (M6)', driven: 233, kwh: 395, kwhPrice: 0.80, external: 400, elCost: 716.00, lease: 5369, service: 199, insurance: 184, tax: 30, tires: 400 },
+            { id: 'ex-7', label: '2026-07 (M7)', driven: 147, kwh: 281, kwhPrice: 0.80, external: 0, elCost: 224.80, lease: 5380, service: 199, insurance: 184, tax: 30, tires: 400 },
+            { id: 'ex-8', label: '2026-08 (M8)', driven: 168, kwh: 368, kwhPrice: 0.80, external: 0, elCost: 294.40, lease: 5373, service: 199, insurance: 184, tax: 30, tires: 400 },
+            { id: 'ex-9', label: '2026-09 (M9)', driven: 177, kwh: 376, kwhPrice: 1.30, external: 0, elCost: 488.80, lease: 5369, service: 199, insurance: 184, tax: 30, tires: 400 },
+            { id: 'ex-10', label: '2026-10 (M10)', driven: 139, kwh: 358, kwhPrice: 1.30, external: 0, elCost: 465.40, lease: 5420, service: 199, insurance: 184, tax: 30, tires: 400 },
+            { id: 'ex-11', label: '2026-11 (M11)', driven: 144, kwh: 419, kwhPrice: 1.30, external: 0, elCost: 544.70, lease: 5420, service: 199, insurance: 184, tax: 30, tires: 400 }
+          ]
+        },
+        {
+          id: 'byd-atto-3',
+          name: 'BYD Atto 3',
+          regNo: 'XMB21R',
+          status: 'Historisk',
+          ownershipType: 'Leasing',
+          contractMonths: 24,
+          monthsDivisor: 24,
+          periodLabel: '2024-01-10 t.o.m. 2026-01-31 (återlämnad)',
+          annualMil: 1500,
+          startOdometer: 866,
+          lossPercent: 23.88,
+          lossDetail: '2,39 kWh/mil laddare vs 1,93 kWh/mil bil (diff 0,46 kWh/mil)',
+          note: 'Startmätare (IB): 866 mil · Slutmätare: 4 680 mil · 25 loggade rader (M0–M24), snitt räknas på 24 månader.',
+          oneOffCost: 2940,
+          oneOffLabel: 'Skada dörr (självrisk): 2 940 kr',
+          forecastTotal: 0,
+          forecastMonthly: 0,
+          forecastNote: '',
+          entries: [
+            { id: 'byd-0', label: '2024-01 (M0)', driven: 143, kwh: 314.61, kwhPrice: 2.09, external: 67, elCost: 724.53, lease: 4111, service: 0, insurance: 230, tax: 30, tires: 0 },
+            { id: 'byd-1', label: '2024-02 (M1)', driven: 111, kwh: 361, kwhPrice: 1.63, external: 0, elCost: 588.43, lease: 4855, service: 0, insurance: 230, tax: 30, tires: 0 },
+            { id: 'byd-2', label: '2024-03 (M2)', driven: 177, kwh: 398, kwhPrice: 1.715, external: 62, elCost: 744.57, lease: 4855, service: 0, insurance: 230, tax: 30, tires: 0 },
+            { id: 'byd-3', label: '2024-04 (M3)', driven: 148, kwh: 355, kwhPrice: 1.65, external: 0, elCost: 585.75, lease: 4855, service: 0, insurance: 230, tax: 30, tires: 0 },
+            { id: 'byd-4', label: '2024-05 (M4)', driven: 183, kwh: 395, kwhPrice: 1.46, external: 60, elCost: 636.70, lease: 4855, service: 0, insurance: 230, tax: 30, tires: 0 },
+            { id: 'byd-5', label: '2024-06 (M5)', driven: 75, kwh: 174, kwhPrice: 1.71, external: 0, elCost: 297.54, lease: 4631, service: 0, insurance: 230, tax: 30, tires: 0 },
+            { id: 'byd-6', label: '2024-07 (M6)', driven: 173, kwh: 383, kwhPrice: 1.35, external: 0, elCost: 517.05, lease: 4770, service: 0, insurance: 230, tax: 30, tires: 0 },
+            { id: 'byd-7', label: '2024-08 (M7)', driven: 183, kwh: 410, kwhPrice: 1.38, external: 90, elCost: 655.80, lease: 4770, service: 0, insurance: 230, tax: 30, tires: 0 },
+            { id: 'byd-8', label: '2024-09 (M8)', driven: 141, kwh: 339, kwhPrice: 1.20, external: 0, elCost: 406.80, lease: 4583, service: 0, insurance: 230, tax: 30, tires: 0 },
+            { id: 'byd-9', label: '2024-10 (M9)', driven: 179, kwh: 442, kwhPrice: 1.17, external: 0, elCost: 517.14, lease: 4518, service: 0, insurance: 230, tax: 30, tires: 0 },
+            { id: 'byd-10', label: '2024-11 (M10)', driven: 205, kwh: 461, kwhPrice: 1.95, external: 110, elCost: 1008.95, lease: 4158, service: 0, insurance: 230, tax: 30, tires: 0 },
+            { id: 'byd-11', label: '2024-12 (M11)', driven: 171, kwh: 428, kwhPrice: 1.87, external: 90, elCost: 890.36, lease: 4438, service: 0, insurance: 230, tax: 30, tires: 0 },
+            { id: 'byd-12', label: '2025-01 (M12)', driven: 131, kwh: 372, kwhPrice: 1.75, external: 0, elCost: 651.00, lease: 4438, service: 0, insurance: 230, tax: 30, tires: 0 },
+            { id: 'byd-13', label: '2025-02 (M13)', driven: 214, kwh: 477, kwhPrice: 2.10, external: 206, elCost: 1207.70, lease: 4046, service: 0, insurance: 230, tax: 30, tires: 0 },
+            { id: 'byd-14', label: '2025-03 (M14)', driven: 139, kwh: 352, kwhPrice: 1.55, external: 0, elCost: 545.60, lease: 4272, service: 0, insurance: 230, tax: 30, tires: 0 },
+            { id: 'byd-15', label: '2025-04 (M15)', driven: 140, kwh: 335, kwhPrice: 1.52, external: 0, elCost: 509.20, lease: 4272, service: 0, insurance: 230, tax: 30, tires: 0 },
+            { id: 'byd-16', label: '2025-05 (M16)', driven: 148, kwh: 302, kwhPrice: 1.55, external: 0, elCost: 468.10, lease: 4272, service: 0, insurance: 230, tax: 30, tires: 0 },
+            { id: 'byd-17', label: '2025-06 (M17)', driven: 142, kwh: 299.15, kwhPrice: 1.30, external: 0, elCost: 388.90, lease: 4192, service: 0, insurance: 230, tax: 30, tires: 0 },
+            { id: 'byd-18', label: '2025-07 (M18)', driven: 117, kwh: 266.66, kwhPrice: 1.60, external: 0, elCost: 426.66, lease: 4192, service: 0, insurance: 230, tax: 30, tires: 0 },
+            { id: 'byd-19', label: '2025-08 (M19)', driven: 123, kwh: 261, kwhPrice: 1.94, external: 0, elCost: 506.34, lease: 4192, service: 0, insurance: 230, tax: 30, tires: 0 },
+            { id: 'byd-20', label: '2025-09 (M20)', driven: 128, kwh: 283, kwhPrice: 1.91, external: 0, elCost: 540.53, lease: 4192, service: 0, insurance: 230, tax: 30, tires: 0 },
+            { id: 'byd-21', label: '2025-10 (M21)', driven: 172, kwh: 424, kwhPrice: 2.21, external: 0, elCost: 937.04, lease: 4031, service: 0, insurance: 230, tax: 30, tires: 0 },
+            { id: 'byd-22', label: '2025-11 (M22)', driven: 184, kwh: 471.40, kwhPrice: 2.23, external: 0, elCost: 1051.22, lease: 4112, service: 0, insurance: 230, tax: 30, tires: 0 },
+            { id: 'byd-23', label: '2025-12 (M23)', driven: 178, kwh: 450, kwhPrice: 2.03, external: 0, elCost: 913.50, lease: 4192, service: 0, insurance: 230, tax: 30, tires: 0 },
+            { id: 'byd-24', label: '2026-01 (M24)', driven: 109, kwh: 365, kwhPrice: 2.50, external: 0, elCost: 912.50, lease: 4192, service: 0, insurance: 400, tax: 30, tires: 0 }
+          ]
+        }
+      ]
+    };
+
+    let state = loadState();
+    let activeTab = 'dashboard';
+    let confirmCallback = null;
+
+    // =========================================================================
+    // 2. HELPERS
+    // =========================================================================
+    const fmtKr = (n, d = 0) => new Intl.NumberFormat('sv-SE', { minimumFractionDigits: d, maximumFractionDigits: d }).format(n || 0) + ' kr';
+    const fmtDec = (n, d = 2) => new Intl.NumberFormat('sv-SE', { minimumFractionDigits: d, maximumFractionDigits: d }).format(n || 0);
+    const fmtMil = (n) => new Intl.NumberFormat('sv-SE', { maximumFractionDigits: 0 }).format(Math.round(n || 0)) + ' mil';
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(DEFAULT_STATE);
+        const parsed = JSON.parse(raw);
+        if (!parsed.cars || !parsed.cars.length) return structuredClone(DEFAULT_STATE);
+        return parsed;
+      } catch (e) {
+        return structuredClone(DEFAULT_STATE);
+      }
+    }
+
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+      catch (e) { showToast('Kunde inte spara lokalt'); }
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(el._timer);
+      el._timer = setTimeout(() => el.classList.add('hidden'), 2600);
+    }
+
+    function getSelectedCar() {
+      return state.cars.find(c => c.id === state.selectedCarId) || state.cars[0];
+    }
+
+    function openConfirm(title, message, onOk) {
+      document.getElementById('confirmTitle').textContent = title;
+      document.getElementById('confirmMessage').textContent = message;
+      confirmCallback = onOk;
+      document.getElementById('confirmModal').classList.remove('hidden');
+    }
+
+    // =========================================================================
+    // 3. CALCULATIONS
+    // =========================================================================
+    function computeStats(car, includeOneOffs = state.includeOneOffs) {
+      let totalDriven = 0, totalKwh = 0, totalEl = 0, totalExternal = 0;
+      let totalLease = 0, totalService = 0, totalInsTax = 0, totalTires = 0;
+
+      const rows = (car.entries || []).map(e => {
+        const driven = Number(e.driven) || 0;
+        const kwh = Number(e.kwh) || 0;
+        const kwhPrice = Number(e.kwhPrice) || 0;
+        const external = Number(e.external) || 0;
+        const elCost = (e.elCost !== undefined && e.elCost !== null && e.elCost !== '')
+          ? Number(e.elCost)
+          : (kwh * kwhPrice + external);
+        const lease = Number(e.lease) || 0;
+        const service = Number(e.service) || 0;
+        const insurance = Number(e.insurance) || 0;
+        const tax = Number(e.tax) || 0;
+        const tires = Number(e.tires) || 0;
+        const rowTotal = elCost + lease + service + insurance + tax + tires;
+
+        totalDriven += driven;
+        totalKwh += kwh;
+        totalEl += elCost;
+        totalExternal += external;
+        totalLease += lease;
+        totalService += service;
+        totalInsTax += insurance + tax;
+        totalTires += tires;
+
+        return { ...e, driven, kwh, kwhPrice, external, elCost, lease, service, insurance, tax, tires, rowTotal };
+      });
+
+      const baseTotal = totalLease + totalEl + totalService + totalInsTax + totalTires;
+      const oneOff = includeOneOffs ? (Number(car.oneOffCost) || 0) : 0;
+      const totalCost = baseTotal + oneOff;
+
+      const divisor = Math.max(1, Number(car.monthsDivisor) || rows.length || 1);
+      const monthlyTco = totalCost / divisor;
+      const perMil = totalDriven > 0 ? totalCost / totalDriven : 0;
+      const kwhPerMil = totalDriven > 0 ? totalKwh / totalDriven : 0;
+
+      const contractMonths = Math.max(1, Number(car.contractMonths) || 24);
+      const totalContractMil = ((Number(car.annualMil) || 0) / 12) * contractMonths;
+      const allowedSoFar = ((Number(car.annualMil) || 0) / 12) * Math.min(divisor, contractMonths);
+      const diffMil = totalDriven - allowedSoFar;
+      const forecastMil = divisor > 0 ? (totalDriven / divisor) * contractMonths : 0;
+
+      return {
+        rows, divisor, totalDriven, totalKwh, totalEl, totalExternal,
+        totalLease, totalService, totalInsTax, totalTires, oneOff,
+        totalCost, monthlyTco, perMil, kwhPerMil,
+        totalContractMil, allowedSoFar, diffMil, forecastMil
+      };
+    }
+
+    // =========================================================================
+    // 4. SVG CHARTS (No heavy dependencies)
+    // =========================================================================
+    function renderDonutSVG(items) {
+      const total = items.reduce((s, i) => s + Math.max(0, i.value), 0);
+      if (total <= 0) return '<p class="text-xs text-slate-400 py-10">Ingen kostnadsdata</p>';
+      const size = 168;
+      const stroke = 24;
+      const r = (size - stroke) / 2;
+      const c = 2 * Math.PI * r;
+      let offset = 0;
+
+      const circles = items.filter(i => i.value > 0).map(i => {
+        const dash = (i.value / total) * c;
+        const svg = `<circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="${i.color}" stroke-width="${stroke}" stroke-dasharray="${dash} ${c}" stroke-dashoffset="${-offset}" transform="rotate(-90 ${size/2} ${size/2})" />`;
+        offset += dash;
+        return svg;
+      }).join('');
+
+      return `
+        <svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" class="overflow-visible">
+          ${circles}
+          <text x="50%" y="48%" text-anchor="middle" class="fill-slate-900 dark:fill-white text-[13px] font-bold">${fmtKr(total, 0)}</text>
+          <text x="50%" y="60%" text-anchor="middle" class="fill-slate-400 text-[9px] font-medium">TOTAL TCO</text>
+        </svg>
+      `;
+    }
+
+    function renderMonthlyBarsSVG(rows) {
+      if (!rows.length) return '<p class="text-xs text-slate-400 py-8 text-center">Ingen månadsdata</p>';
+      const maxVal = Math.max(...rows.map(r => r.rowTotal), 1);
+      const barW = Math.max(18, Math.min(34, Math.floor(640 / rows.length) - 6));
+      const gap = 8;
+      const padBottom = 38;
+      const padTop = 18;
+      const chartH = 150;
+      const svgW = Math.max(320, rows.length * (barW + gap) + 16);
+      const svgH = chartH + padBottom + padTop;
+
+      const bars = rows.map((r, idx) => {
+        const x = 8 + idx * (barW + gap);
+        const scale = chartH / maxVal;
+        const hLease = r.lease * scale;
+        const hEl = r.elCost * scale;
+        const hIns = (r.insurance + r.tax) * scale;
+        const hOther = (r.service + r.tires) * scale;
+
+        let y = padTop + chartH;
+        const rects = [];
+        if (hLease > 0) { y -= hLease; rects.push(`<rect x="${x}" y="${y}" width="${barW}" height="${hLease}" rx="2" fill="#4f46e5" />`); }
+        if (hEl > 0) { y -= hEl; rects.push(`<rect x="${x}" y="${y}" width="${barW}" height="${hEl}" rx="1" fill="#10b981" />`); }
+        if (hIns > 0) { y -= hIns; rects.push(`<rect x="${x}" y="${y}" width="${barW}" height="${hIns}" rx="1" fill="#0ea5e9" />`); }
+        if (hOther > 0) { y -= hOther; rects.push(`<rect x="${x}" y="${y}" width="${barW}" height="${hOther}" rx="2" fill="#f59e0b" />`); }
+
+        const shortLabel = (r.label.match(/M\d+/) || [r.label.slice(0, 5)])[0];
+        return `
+          <g>
+            ${rects.join('')}
+            <text x="${x + barW/2}" y="${padTop + chartH + 14}" text-anchor="middle" class="fill-slate-500 dark:fill-slate-400 text-[9px] font-medium">${shortLabel}</text>
+            <text x="${x + barW/2}" y="${Math.max(10, y - 4)}" text-anchor="middle" class="fill-slate-400 text-[8px]">${Math.round(r.rowTotal / 100) / 10}k</text>
+          </g>
+        `;
+      }).join('');
+
+      return `<svg width="${svgW}" height="${svgH}" viewBox="0 0 ${svgW} ${svgH}" class="mx-auto block">${bars}</svg>`;
+    }
+
+    // =========================================================================
+    // 5. RENDERING
+    // =========================================================================
+    function renderAll() {
+      document.getElementById('toggleOneOffs').checked = !!state.includeOneOffs;
+      renderGaragePills();
+      renderDashboard();
+      renderLogTable();
+      renderCompare();
+      populateSettingsForm();
+    }
+
+    function renderGaragePills() {
+      const container = document.getElementById('garagePills');
+      container.innerHTML = '';
+      state.cars.forEach(car => {
+        const isSelected = car.id === state.selectedCarId;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `shrink-0 inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold border transition ${
+          isSelected
+            ? 'bg-slate-900 dark:bg-indigo-600 text-white border-transparent shadow-sm'
+            : 'bg-white dark:bg-slate-800/80 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100'
+        }`;
+        const dot = car.status === 'Aktiv' ? 'bg-emerald-400' : 'bg-slate-400';
+        btn.innerHTML = `<span class="w-2 h-2 rounded-full ${dot}"></span><span>${car.name} • ${car.status}</span>`;
+        btn.addEventListener('click', () => {
+          state.selectedCarId = car.id;
+          saveState();
+          renderAll();
+        });
+        container.appendChild(btn);
+      });
+    }
+
+    function renderDashboard() {
+      const car = getSelectedCar();
+      if (!car) return;
+      const s = computeStats(car);
+
+      const statusCls = car.status === 'Aktiv'
+        ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300'
+        : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300';
+
+      document.getElementById('carBanner').innerHTML = `
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h2 class="text-lg font-bold tracking-tight">${car.name}</h2>
+            <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full ${statusCls}">${car.status}</span>
+          </div>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Reg.nr: <strong>${car.regNo || '–'}</strong> · ${car.periodLabel || ''}</p>
+          ${car.note ? `<p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">${car.note}</p>` : ''}
+        </div>
+        <div class="text-right">
+          <p class="text-[11px] text-slate-500 dark:text-slate-400">Körda mil</p>
+          <p class="text-base font-bold">${fmtMil(s.totalDriven)}</p>
+        </div>
+      `;
+
+      // One-off summary
+      document.getElementById('oneOffSummaryText').textContent = car.oneOffCost > 0
+        ? `${car.oneOffLabel || 'Engångspost'} (${fmtKr(car.oneOffCost, 0)})`
+        : (car.oneOffLabel || 'Ingen engångspost registrerad');
+
+      // KPIs
+      document.getElementById('kpiMonthlyTco').textContent = fmtKr(s.monthlyTco, 2);
+      document.getElementById('kpiMonthlySub').textContent = `Snitt på ${s.divisor} månader`;
+      document.getElementById('kpiPerMil').textContent = s.totalDriven > 0 ? `${fmtDec(s.perMil, 2)} kr` : '–';
+      document.getElementById('kpiTotal').textContent = fmtKr(s.totalCost, 2);
+      document.getElementById('kpiTotalSub').textContent = `${s.rows.length} loggade rader`;
+      document.getElementById('kpiLoss').textContent = car.lossPercent > 0 ? `${fmtDec(car.lossPercent, 2)} %` : '–';
+      document.getElementById('kpiLossSub').textContent = car.lossDetail || `${fmtDec(s.kwhPerMil, 2)} kWh/mil`;
+
+      // Forecast card
+      const fc = document.getElementById('forecastCard');
+      if (car.forecastTotal > 0) {
+        fc.classList.remove('hidden');
+        document.getElementById('forecastTotal').textContent = fmtKr(car.forecastTotal, 2);
+        document.getElementById('forecastMonthly').textContent = `${fmtKr(car.forecastMonthly, 2)} / mån`;
+        document.getElementById('forecastNote').textContent = car.forecastNote || '';
+      } else {
+        fc.classList.add('hidden');
+      }
+
+      // Mileage pace
+      const badge = document.getElementById('paceBadge');
+      const bar = document.getElementById('paceBar');
+      const pct = s.allowedSoFar > 0 ? Math.min(100, (s.totalDriven / s.allowedSoFar) * 100) : 0;
+      bar.style.width = `${Math.max(4, pct)}%`;
+      if (s.diffMil > 25) {
+        badge.textContent = `+${Math.round(s.diffMil)} mil över`;
+        badge.className = 'text-[11px] font-semibold px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300';
+        bar.className = 'h-full bg-rose-500 rounded-full transition-all duration-500';
+        document.getElementById('paceDescription').textContent = `Du ligger ${Math.round(s.diffMil)} mil över avtalad takt (${fmtMil(car.annualMil)}/år).`;
+      } else {
+        badge.textContent = s.diffMil <= -10 ? `${Math.abs(Math.round(s.diffMil))} mil under` : 'I takt';
+        badge.className = 'text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300';
+        bar.className = 'h-full bg-emerald-500 rounded-full transition-all duration-500';
+        document.getElementById('paceDescription').textContent = s.diffMil < 0
+          ? `Bra marginal – ${Math.abs(Math.round(s.diffMil))} mil under avtalad takt.`
+          : 'Exakt i takt med avtalet.';
+      }
+      document.getElementById('paceNumbers').textContent = `${fmtMil(s.totalDriven)} / ${fmtMil(s.allowedSoFar)}`;
+      document.getElementById('paceContractTotal').textContent = fmtMil(s.totalContractMil);
+      document.getElementById('paceForecast').textContent = fmtMil(s.forecastMil);
+
+      // Donut
+      const items = [
+        { label: 'Leasing', value: s.totalLease, color: '#4f46e5' },
+        { label: 'El & Laddning', value: s.totalEl, color: '#10b981' },
+        { label: 'Försäkring & Skatt', value: s.totalInsTax, color: '#0ea5e9' },
+        { label: 'Service', value: s.totalService, color: '#f59e0b' },
+        { label: 'Vinterdäck / Övr', value: s.totalTires, color: '#8b5cf6' }
+      ];
+      if (s.oneOff > 0) items.push({ label: 'Engångspost / Självrisk', value: s.oneOff, color: '#f43f5e' });
+
+      document.getElementById('donutContainer').innerHTML = renderDonutSVG(items);
+      document.getElementById('costLegend').innerHTML = items.filter(i => i.value > 0).map(i => {
+        const share = s.totalCost > 0 ? Math.round((i.value / s.totalCost) * 100) : 0;
+        return `
+          <div class="flex items-center justify-between gap-2">
+            <span class="flex items-center gap-2 min-w-0">
+              <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${i.color}"></span>
+              <span class="truncate text-slate-600 dark:text-slate-300">${i.label}</span>
+            </span>
+            <span class="font-semibold shrink-0">${fmtKr(i.value, 0)} <span class="text-slate-400 font-normal">${share}%</span></span>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('monthlyChartContainer').innerHTML = renderMonthlyBarsSVG(s.rows);
+    }
+
+    function renderLogTable() {
+      const car = getSelectedCar();
+      const s = computeStats(car);
+      document.getElementById('logSubtitle').textContent = `${car.name} (${car.regNo || '–'}) · ${s.rows.length} månader · ${fmtMil(s.totalDriven)} · ${fmtDec(s.totalKwh, 2)} kWh`;
+      const tbody = document.getElementById('logTableBody');
+      const empty = document.getElementById('logEmptyState');
+
+      if (!s.rows.length) {
+        tbody.innerHTML = '';
+        empty.classList.remove('hidden');
+        return;
+      }
+      empty.classList.add('hidden');
+
+      tbody.innerHTML = s.rows.map(r => `
+        <tr class="hover:bg-slate-50/80 dark:hover:bg-slate-800/40">
+          <td class="py-2.5 px-3 whitespace-nowrap font-medium">${r.label}</td>
+          <td class="py-2.5 px-3 text-right whitespace-nowrap">${r.driven}</td>
+          <td class="py-2.5 px-3 text-right whitespace-nowrap">${fmtDec(r.kwh, r.kwh % 1 === 0 ? 0 : 2)}</td>
+          <td class="py-2.5 px-3 text-right whitespace-nowrap">${fmtDec(r.kwhPrice, 2)}</td>
+          <td class="py-2.5 px-3 text-right whitespace-nowrap">${fmtKr(r.elCost, 2)}</td>
+          <td class="py-2.5 px-3 text-right whitespace-nowrap">${fmtKr(r.lease, 0)}</td>
+          <td class="py-2.5 px-3 text-right whitespace-nowrap">${fmtKr(r.service, 0)}</td>
+          <td class="py-2.5 px-3 text-right whitespace-nowrap">${fmtKr(r.insurance + r.tax, 0)}</td>
+          <td class="py-2.5 px-3 text-right whitespace-nowrap">${fmtKr(r.tires, 0)}</td>
+          <td class="py-2.5 px-3 text-right whitespace-nowrap font-bold">${fmtKr(r.rowTotal, 2)}</td>
+          <td class="py-2.5 px-3 text-right whitespace-nowrap text-indigo-600 dark:text-indigo-400 font-semibold">${r.driven > 0 ? fmtDec(r.rowTotal / r.driven, 2) : '–'}</td>
+          <td class="py-2.5 px-3 text-center whitespace-nowrap">
+            <button type="button" onclick="editEntry('${r.id}')" class="p-1.5 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700">✎</button>
+            <button type="button" onclick="deleteEntry('${r.id}')" class="p-1.5 rounded-lg hover:bg-rose-100 dark:hover:bg-rose-950/60 text-rose-500">🗑</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function renderCompare() {
+      const tbody = document.getElementById('compareTableBody');
+      const chartEl = document.getElementById('compareChartContainer');
+      const statsList = state.cars.map(car => ({ car, s: computeStats(car) }));
+      const maxMonthly = Math.max(...statsList.map(x => x.s.monthlyTco), 1);
+
+      tbody.innerHTML = statsList.map(({ car, s }) => {
+        const badgeCls = car.status === 'Aktiv'
+          ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300'
+          : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300';
+        return `
+          <tr>
+            <td class="py-3 px-3 font-semibold whitespace-nowrap">${car.name} <span class="text-slate-400 font-normal">${car.regNo || ''}</span></td>
+            <td class="py-3 px-3 whitespace-nowrap"><span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${badgeCls}">${car.status}</span></td>
+            <td class="py-3 px-3 text-right">${s.divisor}</td>
+            <td class="py-3 px-3 text-right whitespace-nowrap">${fmtMil(s.totalDriven)}</td>
+            <td class="py-3 px-3 text-right">${fmtDec(s.kwhPerMil, 2)}</td>
+            <td class="py-3 px-3 text-right whitespace-nowrap">${fmtKr(s.totalCost, 2)}</td>
+            <td class="py-3 px-3 text-right whitespace-nowrap font-bold text-indigo-600 dark:text-indigo-400">${fmtKr(s.monthlyTco, 2)}</td>
+            <td class="py-3 px-3 text-right whitespace-nowrap font-semibold">${s.totalDriven > 0 ? fmtDec(s.perMil, 2) + ' kr' : '–'}</td>
+          </tr>
+        `;
+      }).join('');
+
+      chartEl.innerHTML = statsList.map(({ car, s }) => {
+        const w = Math.max(8, (s.monthlyTco / maxMonthly) * 100);
+        const color = car.status === 'Aktiv' ? 'bg-indigo-600' : 'bg-slate-500';
+        return `
+          <div class="space-y-1">
+            <div class="flex justify-between text-xs">
+              <span class="font-semibold">${car.name} (${car.status})</span>
+              <span class="font-bold">${fmtKr(s.monthlyTco, 0)} / mån · ${fmtDec(s.perMil, 2)} kr/mil</span>
+            </div>
+            <div class="w-full h-4 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+              <div class="h-full ${color} rounded-full transition-all duration-500" style="width:${w}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function populateSettingsForm() {
+      const car = getSelectedCar();
+      if (!car) return;
+      const f = document.getElementById('settingsForm').elements;
+      f.name.value = car.name || '';
+      f.regNo.value = car.regNo || '';
+      f.status.value = car.status || 'Aktiv';
+      f.contractMonths.value = car.contractMonths || 36;
+      f.annualMil.value = car.annualMil || 2000;
+      f.startOdometer.value = car.startOdometer || 0;
+      f.oneOffCost.value = car.oneOffCost || 0;
+      f.oneOffLabel.value = car.oneOffLabel || '';
+    }
+
+    // =========================================================================
+    // 6. CRUD & EVENTS
+    // =========================================================================
+    window.editEntry = function(id) {
+      const car = getSelectedCar();
+      const e = car.entries.find(x => x.id === id);
+      if (!e) return;
+      const f = document.getElementById('entryForm').elements;
+      document.getElementById('entryModalTitle').textContent = 'Redigera månad';
+      f.entryId.value = e.id;
+      f.label.value = e.label;
+      f.driven.value = e.driven;
+      f.kwh.value = e.kwh;
+      f.kwhPrice.value = e.kwhPrice;
+      f.external.value = e.external;
+      f.lease.value = e.lease;
+      f.service.value = e.service;
+      f.insurance.value = e.insurance;
+      f.tax.value = e.tax;
+      f.tires.value = e.tires;
+      document.getElementById('entryModal').classList.remove('hidden');
+    };
+
+    window.deleteEntry = function(id) {
+      openConfirm('Ta bort rad', 'Vill du ta bort denna månadsrad?', () => {
+        const car = getSelectedCar();
+        car.entries = car.entries.filter(x => x.id !== id);
+        saveState();
+        renderAll();
+        showToast('Rad borttagen');
+      });
+    };
+
+    document.getElementById('toggleOneOffs').addEventListener('change', (e) => {
+      state.includeOneOffs = e.target.checked;
+      saveState();
+      renderAll();
+    });
+
+    document.getElementById('btnThemeToggle').addEventListener('click', () => {
+      document.documentElement.classList.toggle('dark');
+      localStorage.setItem(THEME_KEY, document.documentElement.classList.contains('dark') ? 'dark' : 'light');
+      renderDashboard();
+    });
+
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        activeTab = btn.dataset.tab;
+        ['dashboard', 'log', 'compare', 'settings'].forEach(t => {
+          document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== activeTab);
+        });
+        document.querySelectorAll('.nav-btn').forEach(b => {
+          const active = b.dataset.tab === activeTab;
+          b.classList.toggle('text-indigo-600', active);
+          b.classList.toggle('dark:text-indigo-400', active);
+          b.classList.toggle('text-slate-500', !active);
+          b.classList.toggle('dark:text-slate-400', !active);
+        });
+      });
+    });
+
+    document.querySelectorAll('[data-close-modal]').forEach(btn => {
+      btn.addEventListener('click', () => document.getElementById(btn.dataset.closeModal).classList.add('hidden'));
+    });
+
+    document.getElementById('btnConfirmCancel').addEventListener('click', () => {
+      document.getElementById('confirmModal').classList.add('hidden');
+      confirmCallback = null;
+    });
+    document.getElementById('btnConfirmOk').addEventListener('click', () => {
+      document.getElementById('confirmModal').classList.add('hidden');
+      if (confirmCallback) confirmCallback();
+      confirmCallback = null;
+    });
+
+    document.getElementById('btnAddEntry').addEventListener('click', () => {
+      const f = document.getElementById('entryForm').elements;
+      document.getElementById('entryForm').reset();
+      document.getElementById('entryModalTitle').textContent = 'Lägg till månad';
+      f.entryId.value = '';
+      f.label.value = new Date().toISOString().slice(0, 7);
+      f.kwhPrice.value = 1.30;
+      f.insurance.value = 184;
+      f.tax.value = 30;
+      document.getElementById('entryModal').classList.remove('hidden');
+    });
+
+    document.getElementById('entryForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const car = getSelectedCar();
+      const id = fd.get('entryId') || 'e-' + Date.now();
+      const kwh = Number(fd.get('kwh')) || 0;
+      const kwhPrice = Number(fd.get('kwhPrice')) || 0;
+      const external = Number(fd.get('external')) || 0;
+      const payload = {
+        id,
+        label: fd.get('label').trim(),
+        driven: Number(fd.get('driven')) || 0,
+        kwh, kwhPrice, external,
+        elCost: Number((kwh * kwhPrice + external).toFixed(2)),
+        lease: Number(fd.get('lease')) || 0,
+        service: Number(fd.get('service')) || 0,
+        insurance: Number(fd.get('insurance')) || 0,
+        tax: Number(fd.get('tax')) || 0,
+        tires: Number(fd.get('tires')) || 0
+      };
+      const idx = car.entries.findIndex(x => x.id === id);
+      if (idx >= 0) car.entries[idx] = payload;
+      else car.entries.push(payload);
+      saveState();
+      document.getElementById('entryModal').classList.add('hidden');
+      renderAll();
+      showToast('Månad sparad');
+    });
+
+    document.getElementById('btnAddCar').addEventListener('click', () => {
+      document.getElementById('addCarForm').reset();
+      document.getElementById('addCarModal').classList.remove('hidden');
+    });
+
+    document.getElementById('addCarForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const newCar = {
+        id: 'car-' + Date.now(),
+        name: fd.get('name').trim(),
+        regNo: (fd.get('regNo') || '').trim().toUpperCase(),
+        status: fd.get('status'),
+        ownershipType: 'Leasing',
+        contractMonths: Number(fd.get('contractMonths')) || 36,
+        monthsDivisor: 1,
+        periodLabel: '',
+        annualMil: Number(fd.get('annualMil')) || 2000,
+        startOdometer: 0,
+        lossPercent: 0,
+        lossDetail: '',
+        note: '',
+        oneOffCost: 0,
+        oneOffLabel: '',
+        forecastTotal: 0,
+        forecastMonthly: 0,
+        forecastNote: '',
+        entries: []
+      };
+      state.cars.unshift(newCar);
+      state.selectedCarId = newCar.id;
+      saveState();
+      document.getElementById('addCarModal').classList.add('hidden');
+      renderAll();
+      showToast('Bil tillagd');
+    });
+
+    document.getElementById('settingsForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const car = getSelectedCar();
+      car.name = fd.get('name').trim();
+      car.regNo = (fd.get('regNo') || '').trim().toUpperCase();
+      car.status = fd.get('status');
+      car.contractMonths = Number(fd.get('contractMonths')) || 36;
+      car.annualMil = Number(fd.get('annualMil')) || 0;
+      car.startOdometer = Number(fd.get('startOdometer')) || 0;
+      car.oneOffCost = Number(fd.get('oneOffCost')) || 0;
+      car.oneOffLabel = fd.get('oneOffLabel').trim();
+      saveState();
+      renderAll();
+      showToast('Inställningar sparade');
+    });
+
+    document.getElementById('btnDeleteCar').addEventListener('click', () => {
+      if (state.cars.length <= 1) return showToast('Minst en bil måste finnas kvar.');
+      const car = getSelectedCar();
+      openConfirm('Ta bort bil', `Ta bort ${car.name}?`, () => {
+        state.cars = state.cars.filter(c => c.id !== car.id);
+        state.selectedCarId = state.cars[0].id;
+        saveState();
+        renderAll();
+        showToast('Bil borttagen');
+      });
+    });
+
+    document.getElementById('btnExportJson').addEventListener('click', () => {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' }));
+      a.download = `bil-tco-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      showToast('JSON exporterad');
+    });
+
+    document.getElementById('inputImportJson').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const r = new FileReader();
+      r.onload = () => {
+        try {
+          const parsed = JSON.parse(r.result);
+          if (!parsed.cars || !Array.isArray(parsed.cars)) throw new Error();
+          state = parsed;
+          saveState();
+          renderAll();
+          showToast('Backup importerad');
+        } catch { showToast('Ogiltig JSON-fil'); }
+      };
+      r.readAsText(file);
+      e.target.value = '';
+    });
+
+    document.getElementById('btnExportCsv').addEventListener('click', () => {
+      const car = getSelectedCar();
+      const s = computeStats(car);
+      const lines = ['Månad;Körda mil;kWh;Elpris;Extern;Elkostnad;Leasing;Service;Försäkring;Skatt;Däck;Totalt;kr/mil'];
+      s.rows.forEach(r => lines.push([r.label, r.driven, r.kwh, r.kwhPrice, r.external, r.elCost, r.lease, r.service, r.insurance, r.tax, r.tires, r.rowTotal.toFixed(2), r.driven > 0 ? (r.rowTotal/r.driven).toFixed(2) : 0].join(';')));
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' }));
+      a.download = `${car.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-tco.csv`;
+      a.click();
+      showToast('CSV exporterad');
+    });
+
+    document.getElementById('btnResetDefaults').addEventListener('click', () => {
+      openConfirm('Återställ grunddata', 'Vill du återställa alla bilar och siffror till ursprunglig Excel-grunddata?', () => {
+        state = structuredClone(DEFAULT_STATE);
+        saveState();
+        renderAll();
+        showToast('Återställd till Excel-grunddata');
+      });
+    });
+
+    window.onload = function() {
+      const savedTheme = localStorage.getItem(THEME_KEY);
+      if (savedTheme === 'dark' || (!savedTheme && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+        document.documentElement.classList.add('dark');
+      }
+      renderAll();
+    };
+  </script>
+</body>
+</html>
