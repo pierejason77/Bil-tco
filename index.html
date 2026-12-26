@@ -220,7 +220,8 @@
               <tr class="bg-slate-50 dark:bg-slate-800/60 text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800">
                 <th class="py-3 px-3 font-semibold whitespace-nowrap">Månad</th>
                 <th class="py-3 px-3 font-semibold whitespace-nowrap text-right">Körda mil</th>
-                <th class="py-3 px-3 font-semibold whitespace-nowrap text-right">kWh</th>
+                <th class="py-3 px-3 font-semibold whitespace-nowrap text-right">Laddare kWh</th>
+                <th class="py-3 px-3 font-semibold whitespace-nowrap text-right">Bil kWh</th>
                 <th class="py-3 px-3 font-semibold whitespace-nowrap text-right">Elpris</th>
                 <th class="py-3 px-3 font-semibold whitespace-nowrap text-right">El tot.</th>
                 <th class="py-3 px-3 font-semibold whitespace-nowrap text-right">Leasing</th>
@@ -257,7 +258,8 @@
                 <th class="py-3 px-3 font-semibold whitespace-nowrap">Status</th>
                 <th class="py-3 px-3 font-semibold whitespace-nowrap text-right">Månader</th>
                 <th class="py-3 px-3 font-semibold whitespace-nowrap text-right">Körda mil</th>
-                <th class="py-3 px-3 font-semibold whitespace-nowrap text-right">kWh/mil</th>
+                <th class="py-3 px-3 font-semibold whitespace-nowrap text-right">Laddare kWh/mil</th>
+                <th class="py-3 px-3 font-semibold whitespace-nowrap text-right">Bil kWh/mil</th>
                 <th class="py-3 px-3 font-semibold whitespace-nowrap text-right">Total TCO</th>
                 <th class="py-3 px-3 font-semibold whitespace-nowrap text-right">TCO / mån</th>
                 <th class="py-3 px-3 font-semibold whitespace-nowrap text-right">kr / mil</th>
@@ -398,6 +400,10 @@
           <div>
             <label class="block font-medium text-slate-600 dark:text-slate-400 mb-1">Laddare (kWh)</label>
             <input name="kwh" type="number" step="0.01" min="0" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700" />
+          </div>
+          <div>
+            <label class="block font-medium text-slate-600 dark:text-slate-400 mb-1">Bilens förbrukning (kWh)</label>
+            <input name="carKwh" type="number" step="0.01" min="0" placeholder="Från färddatorn" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700" />
           </div>
           <div>
             <label class="block font-medium text-slate-600 dark:text-slate-400 mb-1">Elpris (kr/kWh)</label>
@@ -634,12 +640,13 @@
     // 3. CALCULATIONS
     // =========================================================================
     function computeStats(car, includeOneOffs = state.includeOneOffs) {
-      let totalDriven = 0, totalKwh = 0, totalEl = 0, totalExternal = 0;
+      let totalDriven = 0, totalKwh = 0, totalCarKwh = 0, carConsumptionDriven = 0, chargerKwhForCarConsumption = 0, totalEl = 0, totalExternal = 0;
       let totalLease = 0, totalService = 0, totalInsTax = 0, totalTires = 0;
 
       const rows = (car.entries || []).map(e => {
         const driven = Number(e.driven) || 0;
         const kwh = Number(e.kwh) || 0;
+        const carKwh = Number(e.carKwh) || 0;
         const kwhPrice = Number(e.kwhPrice) || 0;
         const external = Number(e.external) || 0;
         const elCost = (e.elCost !== undefined && e.elCost !== null && e.elCost !== '')
@@ -654,6 +661,11 @@
 
         totalDriven += driven;
         totalKwh += kwh;
+        if (driven > 0 && carKwh > 0) {
+          totalCarKwh += carKwh;
+          carConsumptionDriven += driven;
+          chargerKwhForCarConsumption += kwh;
+        }
         totalEl += elCost;
         totalExternal += external;
         totalLease += lease;
@@ -661,7 +673,7 @@
         totalInsTax += insurance + tax;
         totalTires += tires;
 
-        return { ...e, driven, kwh, kwhPrice, external, elCost, lease, service, insurance, tax, tires, rowTotal };
+        return { ...e, driven, kwh, carKwh, kwhPrice, external, elCost, lease, service, insurance, tax, tires, rowTotal };
       });
 
       const baseTotal = totalLease + totalEl + totalService + totalInsTax + totalTires;
@@ -672,6 +684,11 @@
       const monthlyTco = totalCost / divisor;
       const perMil = totalDriven > 0 ? totalCost / totalDriven : 0;
       const kwhPerMil = totalDriven > 0 ? totalKwh / totalDriven : 0;
+      const carKwhPerMil = carConsumptionDriven > 0 ? totalCarKwh / carConsumptionDriven : 0;
+      const chargerKwhPerMilForCar = carConsumptionDriven > 0 ? chargerKwhForCarConsumption / carConsumptionDriven : 0;
+      const lossPercentFromEntries = carKwhPerMil > 0
+        ? ((chargerKwhPerMilForCar - carKwhPerMil) / carKwhPerMil) * 100
+        : null;
 
       const contractMonths = Math.max(1, Number(car.contractMonths) || 24);
       const totalContractMil = ((Number(car.annualMil) || 0) / 12) * contractMonths;
@@ -682,7 +699,7 @@
       return {
         rows, divisor, totalDriven, totalKwh, totalEl, totalExternal,
         totalLease, totalService, totalInsTax, totalTires, oneOff,
-        totalCost, monthlyTco, perMil, kwhPerMil,
+        totalCost, monthlyTco, perMil, kwhPerMil, carKwhPerMil, chargerKwhPerMilForCar, lossPercentFromEntries,
         totalContractMil, allowedSoFar, diffMil, forecastMil
       };
     }
@@ -824,8 +841,13 @@
       document.getElementById('kpiPerMil').textContent = s.totalDriven > 0 ? `${fmtDec(s.perMil, 2)} kr` : '–';
       document.getElementById('kpiTotal').textContent = fmtKr(s.totalCost, 2);
       document.getElementById('kpiTotalSub').textContent = `${s.rows.length} loggade rader`;
-      document.getElementById('kpiLoss').textContent = car.lossPercent > 0 ? `${fmtDec(car.lossPercent, 2)} %` : '–';
-      document.getElementById('kpiLossSub').textContent = car.lossDetail || `${fmtDec(s.kwhPerMil, 2)} kWh/mil`;
+      const hasCarConsumption = s.carKwhPerMil > 0;
+      document.getElementById('kpiLoss').textContent = hasCarConsumption
+        ? `${fmtDec(s.lossPercentFromEntries, 2)} %`
+        : (car.lossPercent > 0 ? `${fmtDec(car.lossPercent, 2)} %` : '–');
+      document.getElementById('kpiLossSub').textContent = hasCarConsumption
+        ? `${fmtDec(s.chargerKwhPerMilForCar, 2)} kWh/mil laddare vs ${fmtDec(s.carKwhPerMil, 2)} kWh/mil bil`
+        : (car.lossDetail || `${fmtDec(s.kwhPerMil, 2)} kWh/mil`);
 
       // Forecast card
       const fc = document.getElementById('forecastCard');
@@ -906,6 +928,7 @@
           <td class="py-2.5 px-3 whitespace-nowrap font-medium">${r.label}</td>
           <td class="py-2.5 px-3 text-right whitespace-nowrap">${r.driven}</td>
           <td class="py-2.5 px-3 text-right whitespace-nowrap">${fmtDec(r.kwh, r.kwh % 1 === 0 ? 0 : 2)}</td>
+          <td class="py-2.5 px-3 text-right whitespace-nowrap">${r.carKwh ? fmtDec(r.carKwh, r.carKwh % 1 === 0 ? 0 : 2) : '–'}</td>
           <td class="py-2.5 px-3 text-right whitespace-nowrap">${fmtDec(r.kwhPrice, 2)}</td>
           <td class="py-2.5 px-3 text-right whitespace-nowrap">${fmtKr(r.elCost, 2)}</td>
           <td class="py-2.5 px-3 text-right whitespace-nowrap">${fmtKr(r.lease, 0)}</td>
@@ -939,6 +962,7 @@
             <td class="py-3 px-3 text-right">${s.divisor}</td>
             <td class="py-3 px-3 text-right whitespace-nowrap">${fmtMil(s.totalDriven)}</td>
             <td class="py-3 px-3 text-right">${fmtDec(s.kwhPerMil, 2)}</td>
+            <td class="py-3 px-3 text-right">${s.carKwhPerMil > 0 ? fmtDec(s.carKwhPerMil, 2) : '–'}</td>
             <td class="py-3 px-3 text-right whitespace-nowrap">${fmtKr(s.totalCost, 2)}</td>
             <td class="py-3 px-3 text-right whitespace-nowrap font-bold text-indigo-600 dark:text-indigo-400">${fmtKr(s.monthlyTco, 2)}</td>
             <td class="py-3 px-3 text-right whitespace-nowrap font-semibold">${s.totalDriven > 0 ? fmtDec(s.perMil, 2) + ' kr' : '–'}</td>
@@ -990,6 +1014,7 @@
       f.label.value = e.label;
       f.driven.value = e.driven;
       f.kwh.value = e.kwh;
+      f.carKwh.value = e.carKwh || '';
       f.kwhPrice.value = e.kwhPrice;
       f.external.value = e.external;
       f.lease.value = e.lease;
@@ -1070,13 +1095,14 @@
       const car = getSelectedCar();
       const id = fd.get('entryId') || 'e-' + Date.now();
       const kwh = Number(fd.get('kwh')) || 0;
+      const carKwh = Number(fd.get('carKwh')) || 0;
       const kwhPrice = Number(fd.get('kwhPrice')) || 0;
       const external = Number(fd.get('external')) || 0;
       const payload = {
         id,
         label: fd.get('label').trim(),
         driven: Number(fd.get('driven')) || 0,
-        kwh, kwhPrice, external,
+        kwh, carKwh, kwhPrice, external,
         elCost: Number((kwh * kwhPrice + external).toFixed(2)),
         lease: Number(fd.get('lease')) || 0,
         service: Number(fd.get('service')) || 0,
@@ -1188,8 +1214,8 @@
     document.getElementById('btnExportCsv').addEventListener('click', () => {
       const car = getSelectedCar();
       const s = computeStats(car);
-      const lines = ['Månad;Körda mil;kWh;Elpris;Extern;Elkostnad;Leasing;Service;Försäkring;Skatt;Däck;Totalt;kr/mil'];
-      s.rows.forEach(r => lines.push([r.label, r.driven, r.kwh, r.kwhPrice, r.external, r.elCost, r.lease, r.service, r.insurance, r.tax, r.tires, r.rowTotal.toFixed(2), r.driven > 0 ? (r.rowTotal/r.driven).toFixed(2) : 0].join(';')));
+      const lines = ['Månad;Körda mil;Laddare kWh;Bil kWh;Elpris;Extern;Elkostnad;Leasing;Service;Försäkring;Skatt;Däck;Totalt;kr/mil'];
+      s.rows.forEach(r => lines.push([r.label, r.driven, r.kwh, r.carKwh, r.kwhPrice, r.external, r.elCost, r.lease, r.service, r.insurance, r.tax, r.tires, r.rowTotal.toFixed(2), r.driven > 0 ? (r.rowTotal/r.driven).toFixed(2) : 0].join(';')));
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' }));
       a.download = `${car.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-tco.csv`;
